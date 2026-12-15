@@ -1,0 +1,14 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+credentials*.json
+client_secret*.json
+service-account*.json
+cookies*.txt
+# deps / outputs
+node_modules/
+.venv/
+*.log

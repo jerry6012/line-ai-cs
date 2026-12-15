@@ -1,0 +1,12 @@
+{
+  "name": "line-ai-cs",
+  "version": "0.1.0",
+  "description": "LINE AI customer-service bot for small shops. Zero dependencies. One-click deploy on Railway.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/run-test.js"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}
