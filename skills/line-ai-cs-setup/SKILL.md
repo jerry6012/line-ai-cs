@@ -22,7 +22,7 @@ description: 一步一步帶使用者把開源的 LINE AI 客服（github.com/ne
 開始前用兩三句話告訴對方：
 1. 這是開源專案（MIT 授權），作者是張耐德，程式碼在 https://github.com/nedctw/line-ai-cs 。
 2. 費用：LINE「回覆訊息」不算則數；Railway 免費方案每月有 $5 用量、不用綁卡；AI 金鑰的錢付給 Google／OpenAI／Anthropic，小店每月大多是 0 到幾十元台幣。
-3. **推薦連結揭露**：等一下的部署連結帶有作者的 Railway 推薦碼，新註冊的人會拿到 $20 額度，作者也會拿到分潤，對方不用多付錢。不想用推薦碼的話，可以改用不帶推薦碼的連結 https://railway.com/deploy/ai-customer-service-for-line 。
+3. **推薦連結揭露**：等一下的部署連結帶有作者的 Railway 推薦碼。新註冊的人用它會多拿到 $20 額度，作者也會拿到分潤，對方的價格不變。
 
 ## 第 1 步：整理店家資料（SHOP_INFO）
 
