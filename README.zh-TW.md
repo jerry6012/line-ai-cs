@@ -1,6 +1,6 @@
 # LINE AI 客服機器人
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/ai-customer-service-for-line?referralCode=0owB7f&utm_medium=integration&utm_source=button&utm_campaign=line-ai-cs)（推薦連結）
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/ai-customer-service-for-line?referralCode=0owB7f&utm_medium=integration&utm_source=button&utm_campaign=line-ai-cs)
 
 [English](README.md)
 
@@ -47,7 +47,7 @@
 
 ### 3. 部署到 Railway
 
-1. 註冊 [Railway](https://railway.com?referralCode=0owB7f)（推薦連結，用它註冊多拿 $20 額度；免費方案每月有 $5 用量，不用綁信用卡）。
+1. 註冊 [Railway](https://railway.com?referralCode=0owB7f)（免費方案每月有 $5 用量，不用綁信用卡）。
 2. New Project → Deploy from GitHub repo，選這個 repo（或你 fork 的版本）。
 3. 在服務的「Variables」填環境變數（見下表）。
 4. 「Settings」→「Networking」→「Generate Domain」，拿到網址，例如 `https://xxx.up.railway.app`。
