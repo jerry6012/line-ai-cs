@@ -1,5 +1,7 @@
 # LINE AI 客服機器人
 
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/3i80Gx?referralCode=0owB7f&utm_medium=integration&utm_source=button&utm_campaign=line-ai-cs)
+
 [English](README.md)
 
 給小店、工作室、診所、補習班用的 LINE AI 客服。你把店家資料（營業時間、價格、常見問題）寫成一段文字，客人在 LINE 上問問題，AI 就照你的資料回答；資料裡沒有的事，它會請客人輸入「真人」，改由你親自回覆。

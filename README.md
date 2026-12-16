@@ -1,5 +1,7 @@
 # LINE AI Customer-Service Bot
 
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/3i80Gx?referralCode=0owB7f&utm_medium=integration&utm_source=button&utm_campaign=line-ai-cs)
+
 [繁體中文](README.zh-TW.md)
 
 A LINE Official Account chatbot for small shops, studios, clinics and schools. Write your shop's facts (hours, prices, FAQ) as plain text; customers ask on LINE and the AI answers from those facts only. Anything not in your text, it tells the customer to type a hand-off keyword so you can reply yourself.
