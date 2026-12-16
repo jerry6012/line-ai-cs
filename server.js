@@ -19,7 +19,8 @@ const cfg = {
   shopInfoUrl: env('SHOP_INFO_URL'),
   tone: env('TONE', '親切、簡短、像店員在 LINE 上回覆客人'),
   handoffKeywords: env('HANDOFF_KEYWORDS', '真人,專人,客服人員,找老闆').split(/[,，]/).map(s => s.trim()).filter(Boolean),
-  handoffMessage: env('HANDOFF_MESSAGE', '好的，已經幫你通知店家，請稍等一下，會由真人回覆你喔！'),
+  ownerIds: env('OWNER_USER_IDS').split(/[,，\s]+/).map(s => s.trim()).filter(Boolean),
+  handoffMessage: env('HANDOFF_MESSAGE'),
   handoffMinutes: Number(env('HANDOFF_MINUTES', '30')),
   errorMessage: env('ERROR_MESSAGE', '不好意思，系統忙碌中，請稍後再試，或輸入「真人」由店家回覆你。'),
   nonTextMessage: env('NON_TEXT_MESSAGE', '目前我只看得懂文字訊息喔，請用文字描述你的問題 🙏'),
@@ -34,6 +35,11 @@ const DEFAULT_MODELS = {
   anthropic: 'claude-haiku-5-5',
 };
 const model = cfg.model || DEFAULT_MODELS[cfg.provider];
+if (!cfg.handoffMessage) {
+  cfg.handoffMessage = cfg.ownerIds.length
+    ? '好的，已經幫你通知店家，請稍等一下，會由真人回覆你喔！'
+    : '好的，請稍等一下，店家看到訊息後會由真人回覆你喔！';
+}
 
 // ---------- 店家資料（可放網址，店家改文件不用重新部署） ----------
 let infoCache = { text: cfg.shopInfo, at: 0 };
@@ -148,6 +154,21 @@ async function lineApi(path, body) {
   return r.ok;
 }
 const reply = (token, text) => lineApi('/v2/bot/message/reply', { replyToken: token, messages: [{ type: 'text', text }] });
+async function notifyOwners(uid, msgs) {
+  if (!cfg.ownerIds.length) return;
+  let name = '一位客人';
+  try {
+    const r = await fetch(`https://api.line.me/v2/bot/profile/${encodeURIComponent(uid)}`, {
+      headers: { authorization: `Bearer ${cfg.lineToken}` }, signal: AbortSignal.timeout(5000),
+    });
+    if (r.ok) name = (await r.json()).displayName || name;
+  } catch { /* 拿不到名字就用預設 */ }
+  const recent = msgs.filter(m => m.role === 'user').slice(-3).map(m => `・${m.text.slice(0, 200)}`).join('\n');
+  const text = `🔔 有客人要找真人\n客人：${name}\n最近說的話：\n${recent}\n\n請到 LINE 官方帳號後台的「聊天」回覆他。機器人會先安靜 ${cfg.handoffMinutes} 分鐘。`;
+  for (const to of cfg.ownerIds) {
+    await lineApi('/v2/bot/message/push', { to, messages: [{ type: 'text', text: text.slice(0, 4900) }] });
+  }
+}
 const showLoading = uid => lineApi('/v2/bot/chat/loading/start', { chatId: uid, loadingSeconds: 20 }).catch(() => {});
 
 function validSignature(raw, sig) {
@@ -173,7 +194,9 @@ async function handleEvent(ev) {
   if (muted.has(uid) && Date.now() < muted.get(uid)) return; // 真人接手中，機器人不插話
   if (cfg.handoffKeywords.some(k => text.includes(k))) {
     muted.set(uid, Date.now() + cfg.handoffMinutes * 60 * 1000);
+    const msgs = pushHistory(uid, 'user', text);
     await reply(ev.replyToken, cfg.handoffMessage);
+    await notifyOwners(uid, msgs).catch(e => console.error('[notify]', e.message));
     console.log('[handoff] 有客人要找真人');
     return;
   }

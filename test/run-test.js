@@ -10,6 +10,7 @@ process.env.AI_API_KEY = 'test-ai';
 process.env.SHOP_NAME = '小花咖啡';
 process.env.SHOP_INFO = '營業時間：週二到週日 10:00-18:00，週一公休。拿鐵 120 元。';
 process.env.PORT = '0';
+process.env.OWNER_USER_IDS = 'OWNER1';
 
 const calls = [];
 const realFetch = global.fetch;
@@ -18,6 +19,7 @@ global.fetch = async (url, opts = {}) => {
   if (url.startsWith('https://api.line.me') || url.includes('googleapis.com') || url.includes('api.openai.com') || url.includes('api.anthropic.com')) {
     const body = opts.body ? JSON.parse(opts.body) : null;
     calls.push({ url, body, headers: opts.headers });
+    if (url.includes('/v2/bot/profile/')) return new Response(JSON.stringify({ displayName: '王小明' }), { status: 200 });
     if (url.includes('googleapis.com')) {
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '**週一公休**喔！\n- 週二到週日 10:00-18:00' }] } }] }), { status: 200 });
     }
@@ -68,7 +70,12 @@ server.listen(0, async () => {
     await post([ev('我要找真人')]);
     await wait(200);
     assert.ok(!calls.some(c => c.url.includes('googleapis.com')), 'no AI on handoff');
-    assert.ok(calls.find(c => c.url.endsWith('/reply')).body.messages[0].text.includes('真人'));
+    assert.ok(calls.find(c => c.url.endsWith('/reply')).body.messages[0].text.includes('通知店家'));
+    const push = calls.find(c => c.url.endsWith('/v2/bot/message/push'));
+    assert.ok(push, 'owner notified');
+    assert.strictEqual(push.body.to, 'OWNER1');
+    assert.ok(push.body.messages[0].text.includes('王小明'), 'customer name in notice');
+    assert.ok(push.body.messages[0].text.includes('拿鐵多少'), 'recent messages in notice');
     calls.length = 0;
     await post([ev('還在嗎')]);
     await wait(200);
@@ -90,7 +97,7 @@ server.listen(0, async () => {
     // 7. GET 健康檢查
     assert.strictEqual((await realFetch(base + '/')).status, 200);
 
-    console.log('全部 7 項測試通過 ✅');
+    console.log('全部 8 項測試通過 ✅');
     process.exitCode = 0;
   } catch (e) {
     console.error('測試失敗 ❌', e.message);
