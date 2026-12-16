@@ -15,7 +15,7 @@ A LINE Official Account chatbot for small shops, studios, clinics and schools. W
 
 1. **LINE**: in [LINE Official Account Manager](https://manager.line.biz/) enable the Messaging API, then in the [LINE Developers Console](https://developers.line.biz/console/) copy the **Channel secret** and issue a **Channel access token**.
 2. **AI key**: [Google AI Studio](https://aistudio.google.com/apikey), [OpenAI](https://platform.openai.com/api-keys) or [Claude Console](https://platform.claude.com/).
-3. **Deploy** (e.g. [Railway](https://railway.com/), whose free plan includes $5 of usage a month): deploy this repo, set the variables below, generate a public domain.
+3. **Deploy** (e.g. [Railway](https://railway.com?referralCode=0owB7f) — referral link, see below — whose free plan includes $5 of usage a month): deploy this repo, set the variables below, generate a public domain.
 4. **Connect**: set the Webhook URL to `https://<your-domain>/webhook`, click Verify, turn on "Use webhook" (and "Webhook redelivery"). In LINE Official Account Manager turn **off** auto-reply messages and turn chat **on** so you can answer hand-offs.
 
 ## Environment variables
@@ -52,6 +52,8 @@ npm test
 
 Runs 8 checks against a fake LINE API and a fake AI. No network, no cost.
 
-## License
+## License and notices
 
-MIT
+MIT. LINE is a trademark of LY Corporation. This is an independent open-source project, not affiliated with or endorsed by LY Corporation, Google, OpenAI or Anthropic.
+
+**Referral disclosure**: the Railway link `https://railway.com?referralCode=0owB7f` is the author's referral link. Signing up with it gives you $20 in Railway credits; if you later pay, the author earns a commission from Railway at no extra cost to you. You can also sign up directly at https://railway.com.

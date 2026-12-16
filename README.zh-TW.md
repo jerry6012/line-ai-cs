@@ -35,7 +35,7 @@
 
 ### 3. 部署到 Railway
 
-1. 註冊 [Railway](https://railway.com/)（免費方案每月有 $5 用量，不用綁信用卡）。
+1. 註冊 [Railway](https://railway.com?referralCode=0owB7f)（推薦連結，見文末揭露；免費方案每月有 $5 用量，不用綁信用卡）。
 2. New Project → Deploy from GitHub repo，選這個 repo（或你 fork 的版本）。
 3. 在服務的「Variables」填環境變數（見下表）。
 4. 「Settings」→「Networking」→「Generate Domain」，拿到網址，例如 `https://xxx.up.railway.app`。
@@ -132,6 +132,8 @@ npm test
 
 用假的 LINE 和假的 AI 跑 8 項測試，不連外、不花錢。
 
-## 授權
+## 授權與聲明
 
-MIT
+MIT。LINE 是 LY Corporation 的商標。本專案是獨立的開源專案，與 LY Corporation、Google、OpenAI、Anthropic 都沒有合作或背書關係。
+
+**推薦連結揭露**：本文的 Railway 連結 `https://railway.com?referralCode=0owB7f` 是作者的推薦連結。用它註冊，你會拿到 $20 Railway 額度；你之後付費的話，作者會拿到 Railway 給的佣金，你付的價格不變。不想用的話，直接到 https://railway.com 註冊也可以。
