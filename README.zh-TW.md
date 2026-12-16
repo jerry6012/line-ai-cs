@@ -144,6 +144,10 @@ npm test
 
 用假的 LINE 和假的 AI 跑 8 項測試，不連外、不花錢。
 
+## 作者
+
+張耐德（Ned）。完整圖文教學在 [nedc.tw](https://nedc.tw/notes/line-ai-customer-service/)，個人網站 [nedc.tw](https://nedc.tw) 也分享其他 AI 自動化工具、實測和教學。
+
 ## 授權與聲明
 
 MIT。LINE 是 LY Corporation 的商標。本專案是獨立的開源專案，與 LY Corporation、Google、OpenAI、Anthropic 都沒有合作或背書關係。

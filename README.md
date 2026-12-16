@@ -65,6 +65,10 @@ npm test
 
 Runs 8 checks against a fake LINE API and a fake AI. No network, no cost.
 
+## Author
+
+Ned Chang. A step-by-step illustrated guide (in Traditional Chinese) is at [nedc.tw](https://nedc.tw/notes/line-ai-customer-service/). More AI automation tools, hands-on tests and tutorials at [nedc.tw](https://nedc.tw).
+
 ## License and notices
 
 MIT. LINE is a trademark of LY Corporation. This is an independent open-source project, not affiliated with or endorsed by LY Corporation, Google, OpenAI or Anthropic.
