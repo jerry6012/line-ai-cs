@@ -22,7 +22,7 @@ description: 一步一步帶使用者把開源的 LINE AI 客服（github.com/ne
 開始前用兩三句話告訴對方：
 1. 這是開源專案（MIT 授權），作者是張耐德，程式碼在 https://github.com/nedctw/line-ai-cs 。
 2. 費用：LINE「回覆訊息」不算則數；Railway 免費方案每月有 $5 用量、不用綁卡；AI 金鑰的錢付給 Google／OpenAI／Anthropic，小店每月大多是 0 到幾十元台幣。
-3. **推薦連結揭露**：等一下的部署連結帶有作者的 Railway 推薦碼，新註冊的人會拿到 $20 額度，作者也會拿到分潤，對方不用多付錢。不想用推薦碼的話，可以改用不帶推薦碼的連結 https://railway.com/deploy/3i80Gx 。
+3. **推薦連結揭露**：等一下的部署連結帶有作者的 Railway 推薦碼，新註冊的人會拿到 $20 額度，作者也會拿到分潤，對方不用多付錢。不想用推薦碼的話，可以改用不帶推薦碼的連結 https://railway.com/deploy/ai-customer-service-for-line 。
 
 ## 第 1 步：整理店家資料（SHOP_INFO）
 
@@ -59,7 +59,7 @@ description: 一步一步帶使用者把開源的 LINE AI 客服（github.com/ne
 
 請他打開這個連結（會帶作者推薦碼，第 0 步已揭露）：
 
-https://railway.com/deploy/3i80Gx?referralCode=0owB7f&utm_medium=skill&utm_source=line-ai-cs-setup&utm_campaign=line-ai-cs
+https://railway.com/deploy/ai-customer-service-for-line?referralCode=0owB7f&utm_medium=skill&utm_source=line-ai-cs-setup&utm_campaign=line-ai-cs
 
 1. 用 GitHub 或 Email 註冊或登入 Railway。
 2. 依序填入：`LINE_CHANNEL_SECRET`、`LINE_CHANNEL_ACCESS_TOKEN`、`AI_API_KEY`、`SHOP_NAME`（店名）、`SHOP_INFO`（第 1 步寫好的整段）。`AI_PROVIDER` 用 Gemini 就保持 `gemini`；用 OpenAI 填 `openai`、Claude 填 `anthropic`。

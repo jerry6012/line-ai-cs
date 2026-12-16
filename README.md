@@ -1,6 +1,6 @@
 # LINE AI Customer-Service Bot
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/3i80Gx?referralCode=0owB7f&utm_medium=integration&utm_source=button&utm_campaign=line-ai-cs)
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/ai-customer-service-for-line?referralCode=0owB7f&utm_medium=integration&utm_source=button&utm_campaign=line-ai-cs)
 
 [繁體中文](README.zh-TW.md)
 
