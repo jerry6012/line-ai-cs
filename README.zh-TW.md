@@ -13,6 +13,16 @@
 - **省錢**：LINE 的「回覆訊息」不算在每月免費則數裡；每位客人 10 分鐘最多問 20 次，避免 AI 帳單暴衝。
 - **改資料不用重新部署**：資料可以放在一個公開網址（例如 Google 文件發布成網頁），改完 5 分鐘內生效。
 
+## 懶人包：交給你的 AI 幫你架
+
+有 Claude Code、Codex 或其他會讀網頁的 AI 助理的話，直接把下面這句貼給它，它會一步一步帶你做完（整理店家資料、部署、接 Webhook、實測）：
+
+```
+請讀 https://raw.githubusercontent.com/nedctw/line-ai-cs/main/skills/line-ai-cs-setup/SKILL.md ，照裡面的步驟一步一步帶我把 LINE AI 客服架到我的 LINE 官方帳號。
+```
+
+想裝成技能重複用：把 `skills/line-ai-cs-setup` 整個資料夾複製到 `~/.claude/skills/`（Claude Code）或 `~/.codex/skills/`（Codex）。
+
 ## 你需要準備
 
 1. 一個 LINE 官方帳號，並開啟 Messaging API。

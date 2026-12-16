@@ -13,6 +13,17 @@ A LINE Official Account chatbot for small shops, studios, clinics and schools. W
 - **Cheap to run**: LINE reply messages don't count toward the monthly message quota; per-customer rate limit protects your AI bill.
 - **Edit without redeploying**: point `SHOP_INFO_URL` at a public text URL (e.g. a published Google Doc); it's re-read every 5 minutes.
 
+
+## Lazy mode: let your AI agent set it up
+
+If you use Claude Code, Codex or another agent that can read web pages, paste this and it will walk you through every step:
+
+```
+Read https://raw.githubusercontent.com/nedctw/line-ai-cs/main/skills/line-ai-cs-setup/SKILL.md and follow it step by step to set up the LINE AI customer-service bot for my LINE Official Account.
+```
+
+To install it as a reusable skill, copy `skills/line-ai-cs-setup` into `~/.claude/skills/` (Claude Code) or `~/.codex/skills/` (Codex). The skill is written in Traditional Chinese.
+
 ## Setup
 
 1. **LINE**: in [LINE Official Account Manager](https://manager.line.biz/) enable the Messaging API, then in the [LINE Developers Console](https://developers.line.biz/console/) copy the **Channel secret** and issue a **Channel access token**.
