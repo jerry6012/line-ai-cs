@@ -28,7 +28,7 @@ This template runs one small Node.js service with zero dependencies. LINE sends 
 
 After deploying:
 
-1. Settings → Networking → Generate Domain.
+1. Copy the public domain Railway created for the service (Settings → Networking).
 2. In LINE Developers Console → Messaging API, set the Webhook URL to `https://<your-domain>/webhook`, click Verify, and turn on "Use webhook".
 3. In LINE Official Account Manager → Response settings, turn **off** auto-reply messages and turn **on** chat.
 4. Put your shop facts in `SHOP_INFO`, or a public text URL (such as a Google Doc exported as `?format=txt`) in `SHOP_INFO_URL`.
