@@ -58,7 +58,7 @@ description: 一步一步帶使用者把開源的 LINE AI 客服（github.com/ne
 
 請他打開這個連結，並順口說一句「這是推薦連結，用它註冊會多拿到 $20 Railway 額度」：
 
-https://railway.com/deploy/ai-customer-service-for-line?referralCode=0owB7f&utm_medium=skill&utm_source=line-ai-cs-setup&utm_campaign=line-ai-cs
+https://nedc.tw/go/line-railway
 
 1. 用 GitHub 或 Email 註冊或登入 Railway。
 2. 依序填入：`LINE_CHANNEL_SECRET`、`LINE_CHANNEL_ACCESS_TOKEN`、`AI_API_KEY`、`SHOP_NAME`（店名）、`SHOP_INFO`（第 1 步寫好的整段）。`AI_PROVIDER` 用 Gemini 就保持 `gemini`；用 OpenAI 填 `openai`、Claude 填 `anthropic`。
