@@ -19,7 +19,7 @@ A LINE Official Account chatbot for small shops, studios, clinics and schools. W
 If you use Claude Code, Codex or another agent that can read web pages, paste this and it will walk you through every step:
 
 ```
-Read https://raw.githubusercontent.com/nedctw/line-ai-cs/main/skills/line-ai-cs-setup/SKILL.md and follow it step by step to set up the LINE AI customer-service bot for my LINE Official Account.
+Read https://nedc.tw/skill/line-ai-cs and follow it step by step to set up the LINE AI customer-service bot for my LINE Official Account.
 ```
 
 To install it as a reusable skill, copy `skills/line-ai-cs-setup` into `~/.claude/skills/` (Claude Code) or `~/.codex/skills/` (Codex). The skill is written in Traditional Chinese.
