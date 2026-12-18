@@ -18,7 +18,7 @@
 有 Claude Code、Codex 或其他會讀網頁的 AI 助理的話，直接把下面這句貼給它，它會一步一步帶你做完（整理店家資料、部署、接 Webhook、實測）：
 
 ```
-請讀 https://nedc.tw/skill/line-ai-cs ，照裡面的步驟一步一步帶我把 LINE AI 客服架到我的 LINE 官方帳號。
+請讀 https://nedc.tw/skill/line-ai-cs （原始碼公開在 github.com/nedctw/line-ai-cs），照裡面的步驟一步一步帶我把 LINE AI 客服架到我的 LINE 官方帳號。
 ```
 
 想裝成技能重複用：把 `skills/line-ai-cs-setup` 整個資料夾複製到 `~/.claude/skills/`（Claude Code）或 `~/.codex/skills/`（Codex）。
