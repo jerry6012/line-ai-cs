@@ -217,12 +217,9 @@ async function handleEvent(ev) {
   const text = ev.message.text.trim();
 
   if (cfg.skipKeywords.includes(text)) {
-    const month = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Taipei', month: 'numeric' }).format(new Date()));
-    const seasonalPause = (month === 1 || month === 2) && cfg.seasonalKeywords.includes(text);
-    if (!seasonalPause) {
-      console.log('[skip] 後台關鍵字圖文回覆，AI 不插話：', text);
-      return;
-    }
+    // 餐盒圖文卡片全年照常出（後附一、二月暫停提醒），AI 全年略過關鍵字避免雙則
+    console.log('[skip] 後台關鍵字圖文回覆，AI 不插話：', text);
+    return;
   }
   if (muted.has(uid) && Date.now() < muted.get(uid)) return; // 真人接手中，機器人不插話
   if (cfg.handoffKeywords.some(k => text.includes(k))) {
