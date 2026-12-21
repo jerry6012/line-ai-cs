@@ -100,12 +100,33 @@ setInterval(() => { // 清掉過期資料
 
 // ---------- AI ----------
 async function askAI(system, msgs) {
-  const t = AbortSignal.timeout(25000);
+  // 503（模型塞車）與 429（太密集）多半幾秒後就恢復，自動重試客人只會覺得慢一點，
+  // 不會直接看到「系統忙碌」。每次嘗試用新的 timeout 訊號，總等待有上限。
   const post = async (url, headers, body) => {
-    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: t });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(`${cfg.provider} HTTP ${r.status}: ${JSON.stringify(j).slice(0, 300)}`);
-    return j;
+    const delays = [1500, 4000];
+    let lastErr;
+    for (let attempt = 0; attempt <= delays.length; attempt++) {
+      try {
+        const r = await fetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...headers },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(15000),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) return j;
+        lastErr = new Error(`${cfg.provider} HTTP ${r.status}: ${JSON.stringify(j).slice(0, 300)}`);
+        if (r.status !== 429 && r.status < 500) throw lastErr;
+      } catch (e) {
+        if (e === lastErr) throw e;
+        lastErr = e;
+      }
+      if (attempt < delays.length) {
+        console.log(`[ai] attempt ${attempt + 1} failed (${lastErr.message.slice(0, 120)}), retrying`);
+        await new Promise(res => setTimeout(res, delays[attempt] + Math.random() * 500));
+      }
+    }
+    throw lastErr;
   };
   if (cfg.provider === 'gemini') {
     const j = await post(
