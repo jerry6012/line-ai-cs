@@ -19,6 +19,10 @@ const cfg = {
   shopInfoUrl: env('SHOP_INFO_URL'),
   tone: env('TONE', '親切、簡短、像店員在 LINE 上回覆客人'),
   handoffKeywords: env('HANDOFF_KEYWORDS', '真人,專人,客服人員,找老闆').split(/[,，]/).map(s => s.trim()).filter(Boolean),
+  // LINE 後台關鍵字自動回覆（圖文卡片）已設定的關鍵字：完全一致時 AI 不回，避免客人收到兩則
+  skipKeywords: env('SKIP_KEYWORDS', '餐盒,客製餐盒,客製化餐盒,外燴,報價,外燴服務,選項,春酒,春酒外燴,小部門外燴,中式,中華料理,訂餐,便當,精緻便當,諮詢').split(/[,，]/).map(s => s.trim()).filter(Boolean),
+  // 一、二月暫停客製化餐盒：後台餐盒關鍵字組排程停用期間，這三個關鍵字改由 AI 回答說明暫停
+  seasonalKeywords: env('SEASONAL_KEYWORDS', '餐盒,客製餐盒,客製化餐盒').split(/[,，]/).map(s => s.trim()).filter(Boolean),
   ownerIds: env('OWNER_USER_IDS').split(/[,，\s]+/).map(s => s.trim()).filter(Boolean),
   handoffMessage: env('HANDOFF_MESSAGE'),
   handoffMinutes: Number(env('HANDOFF_MINUTES', '30')),
@@ -212,6 +216,14 @@ async function handleEvent(ev) {
   }
   const text = ev.message.text.trim();
 
+  if (cfg.skipKeywords.includes(text)) {
+    const month = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Taipei', month: 'numeric' }).format(new Date()));
+    const seasonalPause = (month === 1 || month === 2) && cfg.seasonalKeywords.includes(text);
+    if (!seasonalPause) {
+      console.log('[skip] 後台關鍵字圖文回覆，AI 不插話：', text);
+      return;
+    }
+  }
   if (muted.has(uid) && Date.now() < muted.get(uid)) return; // 真人接手中，機器人不插話
   if (cfg.handoffKeywords.some(k => text.includes(k))) {
     muted.set(uid, Date.now() + cfg.handoffMinutes * 60 * 1000);
