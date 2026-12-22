@@ -32,8 +32,8 @@ const cfg = {
   historyTurns: Number(env('HISTORY_TURNS', '6')),
   rateLimit: Number(env('RATE_LIMIT_PER_10MIN', '20')),
   // 回覆前等待秒數：給真人客服先回的機會。LINE replyToken 約 1 分鐘失效，
-  // 等待＋AI 生成必須在 60 秒內，預設 40 秒；設 0 關閉等待。
-  replyDelaySeconds: Number(env('REPLY_DELAY_SECONDS', '40')),
+  // 等待＋AI 生成必須在 60 秒內，預設 15 秒；設 0 關閉等待。
+  replyDelaySeconds: Number(env('REPLY_DELAY_SECONDS', '15')),
 };
 
 const DEFAULT_MODELS = {
