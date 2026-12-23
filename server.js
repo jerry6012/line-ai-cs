@@ -226,7 +226,8 @@ async function handleEvent(ev) {
   const uid = src.userId || src.groupId || src.roomId || 'unknown';
 
   if (ev.message?.type !== 'text') {
-    if (ev.message?.type !== 'sticker') await reply(ev.replyToken, cfg.nonTextMessage);
+    // 圖片、貼圖等非文字訊息一律不回（Jerry 2026-12-23 定版）
+    console.log('[intent] 非文字訊息，AI 不回覆：', ev.message?.type);
     return;
   }
   const text = ev.message.text.trim();
