@@ -34,6 +34,8 @@ const cfg = {
   // 回覆前等待秒數：給真人客服先回的機會。LINE replyToken 約 1 分鐘失效，
   // 等待＋AI 生成必須在 60 秒內，預設 15 秒；設 0 關閉等待。
   replyDelaySeconds: Number(env('REPLY_DELAY_SECONDS', '15')),
+  // AI 總開關：AI_ENABLED=false 時所有訊息一律不回（控制台暫停開關控制）
+  aiEnabled: env('AI_ENABLED', 'true') !== 'false',
 };
 
 const DEFAULT_MODELS = {
@@ -220,6 +222,7 @@ function validSignature(raw, sig) {
 }
 
 async function handleEvent(ev) {
+  if (!cfg.aiEnabled) return; // AI 已暫停：全部不回（關鍵字圖文由 LINE 後台送，不受影響）
   if (ev.type !== 'message' || !ev.replyToken || ev.mode === 'standby') return;
   const src = ev.source || {};
   if (src.type !== 'user' && !cfg.replyInGroups) return;
