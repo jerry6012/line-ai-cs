@@ -65,6 +65,16 @@ async function getShopInfo() {
   return infoCache.text || cfg.shopInfo;
 }
 
+// ---------- 文件硬暫停：店家資料文件開頭有單獨一行「【AI暫停】」時，AI 全部不回 ----------
+// 用法：要暫停就在文件最上方（前 5 行內）單獨一行寫 【AI暫停】；刪掉那行即恢復。
+// 文件每 5 分鐘自動重讀，改文件不用重新部署、不用改環境變數。
+// 與 AI_ENABLED 並行：任一關閉即暫停。關鍵字圖文由 LINE 後台送，不受影響。
+const PAUSE_MARKER = '【AI暫停】';
+function isDocPaused(info) {
+  if (!info) return false;
+  return info.split(/\r?\n/).slice(0, 5).some(line => line.trim() === PAUSE_MARKER);
+}
+
 function systemPrompt(info) {
   return [
     `你是「${cfg.shopName}」的 LINE 客服。語氣：${cfg.tone}。`,
@@ -223,6 +233,10 @@ function validSignature(raw, sig) {
 
 async function handleEvent(ev) {
   if (!cfg.aiEnabled) return; // AI 已暫停：全部不回（關鍵字圖文由 LINE 後台送，不受影響）
+  if (isDocPaused(await getShopInfo())) {
+    console.log('[pause] 店家文件標記暫停中，AI 不回覆');
+    return;
+  }
   if (ev.type !== 'message' || !ev.replyToken || ev.mode === 'standby') return;
   const src = ev.source || {};
   if (src.type !== 'user' && !cfg.replyInGroups) return;
@@ -307,4 +321,4 @@ if (!cfg.shopInfo && !cfg.shopInfoUrl) console.warn('[warn] 還沒設定 SHOP_IN
 if (require.main === module) {
   server.listen(cfg.port, () => console.log(`[start] port ${cfg.port}，AI：${cfg.provider} / ${model}`));
 }
-module.exports = { server, validSignature, tidy, systemPrompt, handleEvent, cfg };
+module.exports = { server, validSignature, tidy, systemPrompt, handleEvent, cfg, isDocPaused, PAUSE_MARKER };
