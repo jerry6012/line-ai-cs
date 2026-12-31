@@ -65,7 +65,7 @@ function makeRelay(origin) {
     onClaim?.();
     if (!active) return true;
     if (human) return Promise.resolve(reply(ev.replyToken,
-      '請等客服回撥原訂購電話核對本人。核對前請勿傳送銀行資料或密碼。')).then(() => true);
+      '收到，客服會在這裡協助您核對訂單。')).then(() => true);
     return dispatch(ev, text, reply);
   }
   async function dispatch(ev, text, reply) {

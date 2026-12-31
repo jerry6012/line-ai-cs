@@ -184,6 +184,6 @@ test('lookup hints stay in the private human chat, never identify an order', asy
   const f = fixture(t);
   for (const text of ['核身 測試人 123', '測試人＋１２３', '測試人 123', '測試人123']) await f.send(text);
   assert.deepEqual(f.kinds(), Array(4).fill('reply'));
-  assert.ok(f.replies().every(line => line.includes('回撥')));
+  assert.ok(f.replies().every(line => line === '收到，客服會在這裡協助您核對訂單。'));
   assert.doesNotMatch(JSON.stringify([f.calls,f.logs]), /測試人|123/);
 });
