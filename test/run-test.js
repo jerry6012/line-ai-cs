@@ -10,6 +10,7 @@ process.env.AI_API_KEY = 'test-ai';
 process.env.SHOP_NAME = '小花咖啡';
 process.env.SHOP_INFO = '營業時間：週二到週日 10:00-18:00，週一公休。拿鐵 120 元。';
 process.env.PORT = '0';
+process.env.REPLY_DELAY_SECONDS = '0';
 process.env.OWNER_USER_IDS = 'OWNER1';
 
 const calls = [];
@@ -87,12 +88,12 @@ server.listen(0, async () => {
     await wait(200);
     assert.strictEqual(calls.length, 0, 'group ignored by default');
 
-    // 6. 貼圖不回、圖片回提示
+    // 6. 貼圖、圖片都不回
     calls.length = 0;
     await post([{ type: 'message', replyToken: 'r', source: { type: 'user', userId: 'U3' }, message: { type: 'sticker' } }]);
     await post([{ type: 'message', replyToken: 'r2', source: { type: 'user', userId: 'U3' }, message: { type: 'image' } }]);
     await wait(200);
-    assert.strictEqual(calls.length, 1, 'only image gets a reply');
+    assert.strictEqual(calls.length, 0, 'non-text messages stay silent');
 
     // 7. GET 健康檢查
     assert.strictEqual((await realFetch(base + '/')).status, 200);

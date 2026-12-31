@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 
 // ---------- 設定（全部來自環境變數） ----------
 const env = (k, d = '') => (process.env[k] ?? d).toString().trim();
+const orders = require('./order-relay').makeRelay(env('ORDER_RELAY_ORIGIN'));
 const cfg = {
   port: Number(env('PORT', '3000')),
   lineSecret: env('LINE_CHANNEL_SECRET'),
@@ -52,7 +53,13 @@ if (!cfg.handoffMessage) {
 
 // ---------- 店家資料（可放網址，店家改文件不用重新部署） ----------
 let infoCache = { text: cfg.shopInfo, at: 0 };
-async function getShopInfo() {
+// 同時抵達的訊息共用同一次暫停檢查，避免較早的訊息因文件讀取慢而插隊。
+let infoRequest;
+function getShopInfo() {
+  if (!infoRequest) infoRequest = loadShopInfo().finally(() => { infoRequest = null; });
+  return infoRequest;
+}
+async function loadShopInfo() {
   if (!cfg.shopInfoUrl) return cfg.shopInfo;
   if (Date.now() - infoCache.at < 5 * 60 * 1000 && infoCache.text) return infoCache.text;
   try {
@@ -103,7 +110,8 @@ function systemPrompt(info) {
 // ---------- 小記憶：對話紀錄、轉真人、限流（重啟或休眠後會清空） ----------
 const history = new Map();  // userId -> { msgs: [{role, text}], at }
 const muted = new Map();    // userId -> until timestamp
-const pending = new Map();  // userId -> 最新待回訊息序號（等待期間只回最新一則）
+const pending = new Map();  // userId -> 最新 AI 工作的唯一識別
+const isMuted = uid => Date.now() < muted.get(uid);
 const hits = new Map();     // userId -> [timestamps]
 
 function pushHistory(uid, role, text) {
@@ -249,13 +257,21 @@ async function handleEvent(ev) {
   }
   const text = ev.message.text.trim();
 
+  if (isMuted(uid)) return;
+  const order = orders.run(ev, (token, message) => {
+    if (!isMuted(uid)) return reply(token, message);
+  }, () => pending.delete(uid));
+  if (order) {
+    await order;
+    return;
+  }
   if (cfg.skipKeywords.includes(text)) {
     // 餐盒圖文卡片全年照常出（後附一、二月暫停提醒），AI 全年略過關鍵字避免雙則
     console.log('[skip] 後台關鍵字圖文回覆，AI 不插話：', text);
     return;
   }
-  if (muted.has(uid) && Date.now() < muted.get(uid)) return; // 真人接手中，機器人不插話
   if (cfg.handoffKeywords.some(k => text.includes(k))) {
+    pending.delete(uid);
     muted.set(uid, Date.now() + cfg.handoffMinutes * 60 * 1000);
     const msgs = pushHistory(uid, 'user', text);
     await reply(ev.replyToken, cfg.handoffMessage);
@@ -266,18 +282,20 @@ async function handleEvent(ev) {
   if (overLimit(uid)) return;
 
   // 等待真人先回：等待期間客人又傳新訊息，舊的這則作廢，只處理最新一則
-  const seq = (pending.get(uid) || 0) + 1;
+  const seq = Symbol();
   pending.set(uid, seq);
-  if (cfg.replyDelaySeconds > 0) {
-    await new Promise(res => setTimeout(res, cfg.replyDelaySeconds * 1000));
-    if (pending.get(uid) !== seq) return;
-    if (muted.has(uid) && Date.now() < muted.get(uid)) return;
-  }
-
-  if (src.type === 'user') showLoading(uid);
-  const msgs = pushHistory(uid, 'user', text);
+  const current = () => pending.get(uid) === seq && !isMuted(uid);
   try {
-    const raw = tidy(await askAI(systemPrompt(await getShopInfo()), msgs));
+    if (cfg.replyDelaySeconds > 0) {
+      await new Promise(res => setTimeout(res, cfg.replyDelaySeconds * 1000));
+    }
+    if (!current()) return;
+    const info = await getShopInfo();
+    if (!current() || isDocPaused(info)) return;
+    if (src.type === 'user') showLoading(uid);
+    const msgs = pushHistory(uid, 'user', text);
+    const raw = tidy(await askAI(systemPrompt(info), msgs));
+    if (!current()) return;
     if (!raw || raw.includes('[[NO_REPLY]]')) {
       console.log('[intent] 非詢問訊息，AI 不插話：', text.slice(0, 50));
       return;
@@ -285,13 +303,20 @@ async function handleEvent(ev) {
     pushHistory(uid, 'assistant', raw);
     await reply(ev.replyToken, raw);
   } catch (e) {
+    if (!current()) return;
     console.error('[ai]', e.message);
     await reply(ev.replyToken, cfg.errorMessage);
+  } finally {
+    if (pending.get(uid) === seq) pending.delete(uid);
   }
 }
 
 // ---------- HTTP ----------
 const server = http.createServer((req, res) => {
+  if (req.method === 'GET' && req.url === '/.well-known/order-key') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return res.end(JSON.stringify({ ...orders.publicKey, configured: orders.active }));
+  }
   if (req.method === 'GET') {
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
     return res.end(`LINE AI 客服運作中（${cfg.provider} / ${model}）。Webhook 網址：/webhook`);
