@@ -31,6 +31,8 @@ const cfg = {
   nonTextMessage: env('NON_TEXT_MESSAGE', '目前我只看得懂文字訊息喔，請用文字描述你的問題 🙏'),
   replyInGroups: env('REPLY_IN_GROUPS', 'false') === 'true',
   historyTurns: Number(env('HISTORY_TURNS', '6')),
+  // 對話記憶保留天數：客人隔幾天回來還接得上（長期記憶）。只存在程式記憶體，重新部署會清空。
+  historyKeepDays: Number(env('HISTORY_KEEP_DAYS', '7')),
   rateLimit: Number(env('RATE_LIMIT_PER_10MIN', '20')),
   // 回覆前等待秒數：給真人客服先回的機會。LINE replyToken 約 1 分鐘失效，
   // 等待＋AI 生成必須在 60 秒內，預設 15 秒；設 0 關閉等待。
@@ -102,6 +104,12 @@ function systemPrompt(info) {
     '才請客人輸入「真人」由店家回覆。',
     '判斷不確定時，寧可不回（輸出 [[NO_REPLY]]），不要打擾真人與客人的對話。',
     '',
+    '【提議不等於已確認】客人提到的日期、數量、預算都只是詢問或提議，不是已成立的訂單。',
+    '回覆時只能說「您詢問的（日期）」「您提到的（數量）」這類說法，絕對不可以講成已成立、已保留、',
+    '已預訂、已確認，也不可以承諾檔期、接單、正式價格、出貨或到貨時間；這些都要由專人確認。',
+    '客人問某天能不能接、有沒有空、正式價格多少時，說明需要專人確認，',
+    '請客人先留下日期、人數或數量等資訊，或輸入「真人」由店家回覆。',
+    '',
     '【店家資料】',
     info || '（店家還沒有提供資料）',
   ].join('\n');
@@ -116,7 +124,7 @@ const hits = new Map();     // userId -> [timestamps]
 
 function pushHistory(uid, role, text) {
   const h = history.get(uid) || { msgs: [], at: 0 };
-  if (Date.now() - h.at > 30 * 60 * 1000) h.msgs = [];
+  if (Date.now() - h.at > cfg.historyKeepDays * 24 * 60 * 60 * 1000) h.msgs = [];
   h.msgs.push({ role, text });
   h.msgs = h.msgs.slice(-cfg.historyTurns * 2);
   h.at = Date.now();
@@ -132,7 +140,7 @@ function overLimit(uid) {
 }
 setInterval(() => { // 清掉過期資料
   const now = Date.now();
-  for (const [k, v] of history) if (now - v.at > 60 * 60 * 1000) history.delete(k);
+  for (const [k, v] of history) if (now - v.at > cfg.historyKeepDays * 24 * 60 * 60 * 1000) history.delete(k);
   for (const [k, v] of muted) if (now > v) muted.delete(k);
   for (const [k, v] of hits) if (!v.some(t => now - t < 10 * 60 * 1000)) hits.delete(k);
 }, 10 * 60 * 1000).unref();
@@ -231,6 +239,39 @@ async function notifyOwners(uid, msgs) {
 }
 const showLoading = uid => lineApi('/v2/bot/chat/loading/start', { chatId: uid, loadingSeconds: 20 }).catch(() => {});
 
+// ---------- 送出前安全檢查：AI 回覆若把「提議」講成「已確認」或做出承諾，攔下改送安全版 ----------
+// 文件裡的參考價格照常可以講（不在攔截範圍）；攔的是檔期、接單、保留、成立、正式價格、出貨到貨這類承諾。
+const SAFETY_FALLBACK = '您問的這部分需要由專人確認才準確，我先不隨便答應您。您可以先留下日期、人數或數量，我請專人回覆您；急的話也可以輸入「真人」。';
+const SAFETY_PATTERNS = [
+  [/幫(您|你)(保留|留下來?|訂)|為(您|你)保留|已經?幫(您|你)(保留|訂好|安排)/, '承諾保留'],
+  [/已(經)?(成立|預訂|預約|下單|保留|安排好)|已(經)?(為|幫)(您|你)[^。！？\n]{0,4}(安排好|保留|訂好)|訂單(已)?成立|預約成功|訂位成功|幫(您|你)訂好了?/, '講成已成立／已預訂'],
+  [/(確定|保證|一定)(有位|有空|可以|能接|沒問題)|保證(接單|有位)/, '承諾檔期'],
+  [/(我們)?(這|那)?(一)?(單|場)?(可以接|接單)沒問題|沒問題[，,、]?(可以接|幫您(安排|保留))|可以接(您|你)的|我們可以接|可以接(這一場|這場|這一單)/, '承諾接單'],
+  [/就這個價(格)?|照這個價格(出|算|給)|總價(就是|確定)|最後價格(是|就是)|價格(就)?確定(是|為)/, '承諾正式價格'],
+  [/保證(到貨|準時|送達)|一定(會到|送達|準時到)|當天一定(到|送達)/, '承諾出貨到貨'],
+  [/\d{1,2}\s*月\s*\d{1,2}\s*(日|號)[^。！？\n]{0,12}(幫您保留|已保留|可以接|沒問題|確定有位|已經?安排)/, '把詢問日期講成已確認'],
+];
+function safetyBlockReason(text) {
+  if (!text) return null;
+  for (const [re, reason] of SAFETY_PATTERNS) if (re.test(text)) return reason;
+  return null;
+}
+async function notifySafetyBlock(uid, msgs, reason, blocked) {
+  if (!cfg.ownerIds.length) return;
+  let name = '一位客人';
+  try {
+    const r = await fetch(`https://api.line.me/v2/bot/profile/${encodeURIComponent(uid)}`, {
+      headers: { authorization: `Bearer ${cfg.lineToken}` }, signal: AbortSignal.timeout(5000),
+    });
+    if (r.ok) name = (await r.json()).displayName || name;
+  } catch { /* 拿不到名字就用預設 */ }
+  const recent = msgs.filter(m => m.role === 'user').slice(-3).map(m => `・${m.text.slice(0, 200)}`).join('\n');
+  const text = `⚠️ AI 回覆被安全檢查攔下（${reason}）\n客人：${name}\n最近說的話：\n${recent}\nAI 原本要回：「${blocked.slice(0, 300)}」\n已改送安全版回覆請客人留資訊／找真人。如需接手請到 LINE 官方帳號後台的「聊天」回覆他。`;
+  for (const to of cfg.ownerIds) {
+    await lineApi('/v2/bot/message/push', { to, messages: [{ type: 'text', text: text.slice(0, 4900) }] });
+  }
+}
+
 function validSignature(raw, sig) {
   if (!cfg.lineSecret || !sig) return false;
   const expected = crypto.createHmac('sha256', cfg.lineSecret).update(raw).digest();
@@ -300,6 +341,14 @@ async function handleEvent(ev) {
       console.log('[intent] 非詢問訊息，AI 不插話：', text.slice(0, 50));
       return;
     }
+    const blockReason = safetyBlockReason(raw);
+    if (blockReason) {
+      console.log('[safety] 回覆被攔下（' + blockReason + '）：', raw.slice(0, 100));
+      pushHistory(uid, 'assistant', SAFETY_FALLBACK);
+      await reply(ev.replyToken, SAFETY_FALLBACK);
+      await notifySafetyBlock(uid, msgs, blockReason, raw).catch(e => console.error('[notify]', e.message));
+      return;
+    }
     pushHistory(uid, 'assistant', raw);
     await reply(ev.replyToken, raw);
   } catch (e) {
@@ -346,4 +395,4 @@ if (!cfg.shopInfo && !cfg.shopInfoUrl) console.warn('[warn] 還沒設定 SHOP_IN
 if (require.main === module) {
   server.listen(cfg.port, () => console.log(`[start] port ${cfg.port}，AI：${cfg.provider} / ${model}`));
 }
-module.exports = { server, validSignature, tidy, systemPrompt, handleEvent, cfg, isDocPaused, PAUSE_MARKER };
+module.exports = { server, validSignature, tidy, systemPrompt, handleEvent, cfg, isDocPaused, PAUSE_MARKER, safetyBlockReason, SAFETY_FALLBACK };
