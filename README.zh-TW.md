@@ -83,6 +83,8 @@
 | `NON_TEXT_MESSAGE` | | 客人傳圖片等非文字時的回覆（貼圖不回） |
 | `REPLY_IN_GROUPS` | | 在群組裡也回覆，預設 `false` |
 | `HISTORY_TURNS` | | 記住最近幾輪對話，預設 6 |
+| `HISTORY_KEEP_DAYS` | | 對話記憶保留天數，預設 7 |
+| `HISTORY_MAX_USERS` | | 記憶最多保留幾位客人（LRU 清除），預設 1000 |
 | `RATE_LIMIT_PER_10MIN` | | 每位客人 10 分鐘最多幾則，預設 20 |
 
 ### 轉真人通知

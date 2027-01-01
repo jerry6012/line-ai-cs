@@ -49,6 +49,8 @@ To install it as a reusable skill, copy `skills/line-ai-cs-setup` into `~/.claud
 | `ERROR_MESSAGE`, `NON_TEXT_MESSAGE` | | |
 | `REPLY_IN_GROUPS` | | default `false` |
 | `HISTORY_TURNS` | | default 6 |
+| `HISTORY_KEEP_DAYS` | | days to keep a customer's conversation memory, default 7 |
+| `HISTORY_MAX_USERS` | | max customers kept in memory (LRU), default 1000 |
 | `RATE_LIMIT_PER_10MIN` | | default 20 |
 
 Replies default to Traditional Chinese (Taiwan) and switch to the customer's language when they write in another one.

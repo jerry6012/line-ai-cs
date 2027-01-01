@@ -31,6 +31,8 @@ const cfg = {
   nonTextMessage: env('NON_TEXT_MESSAGE', '目前我只看得懂文字訊息喔，請用文字描述你的問題 🙏'),
   replyInGroups: env('REPLY_IN_GROUPS', 'false') === 'true',
   historyTurns: Number(env('HISTORY_TURNS', '6')),
+  // 對話記憶全域上限：最多記幾位客人，超過清最久未使用者（LRU）
+  historyMaxUsers: Number(env('HISTORY_MAX_USERS', '1000')),
   // 對話記憶保留天數：客人隔幾天回來還接得上（長期記憶）。只存在程式記憶體，重新部署會清空。
   historyKeepDays: Number(env('HISTORY_KEEP_DAYS', '7')),
   rateLimit: Number(env('RATE_LIMIT_PER_10MIN', '20')),
@@ -128,7 +130,9 @@ function pushHistory(uid, role, text) {
   h.msgs.push({ role, text });
   h.msgs = h.msgs.slice(-cfg.historyTurns * 2);
   h.at = Date.now();
+  history.delete(uid); // 移到最後＝最近使用，配合全域上限做 LRU 清除
   history.set(uid, h);
+  while (history.size > cfg.historyMaxUsers) history.delete(history.keys().next().value);
   return h.msgs;
 }
 function overLimit(uid) {
@@ -250,11 +254,31 @@ const SAFETY_PATTERNS = [
   [/就這個價(格)?|照這個價格(出|算|給)|總價(就是|確定)|最後價格(是|就是)|價格(就)?確定(是|為)/, '承諾正式價格'],
   [/保證(到貨|準時|送達)|一定(會到|送達|準時到)|當天一定(到|送達)/, '承諾出貨到貨'],
   [/\d{1,2}\s*月\s*\d{1,2}\s*(日|號)[^。！？\n]{0,12}(幫您保留|已保留|可以接|沒問題|確定有位|已經?安排)/, '把詢問日期講成已確認'],
+  [/已(替|幫)(您|你)確認|確認好了|都確認好了/, '講成已確認'],
+  [/安排(出貨|送貨|配送|寄出)/, '承諾出貨安排'],
+  [/(到貨|送達|配送|出貨)(時間)?沒問題|準時(送到|送達|到貨)/, '承諾出貨到貨'],
 ];
-function safetyBlockReason(text) {
+// 否定句（「不會幫您保留」）與引用客人原話（「您說『幫我保留』」）不算承諾，不攔。
+const SAFETY_NEGATIONS = /不會|無法|不能|沒辦法|不可|不要|尚未|還沒|未經|不確定|沒辦法/;
+function stripQuoted(s) {
+  return s.replace(/「[^」]*」|『[^』]*』|“[^”]*”|‘[^’]*’/g, '');
+}
+function safetyBlockDetail(text) {
   if (!text) return null;
-  for (const [re, reason] of SAFETY_PATTERNS) if (re.test(text)) return reason;
+  const clauses = stripQuoted(text).split(/[。！？\n；;]/);
+  for (const clause of clauses) {
+    for (let i = 0; i < SAFETY_PATTERNS.length; i++) {
+      const m = SAFETY_PATTERNS[i][0].exec(clause);
+      if (!m) continue;
+      if (SAFETY_NEGATIONS.test(clause.slice(0, m.index))) continue; // 否定詞在承諾詞之前 → 是拒絕句
+      return { reason: SAFETY_PATTERNS[i][1], rule: i + 1 };
+    }
+  }
   return null;
+}
+function safetyBlockReason(text) {
+  const d = safetyBlockDetail(text);
+  return d ? d.reason : null;
 }
 async function notifySafetyBlock(uid, msgs, reason, blocked) {
   if (!cfg.ownerIds.length) return;
@@ -267,9 +291,27 @@ async function notifySafetyBlock(uid, msgs, reason, blocked) {
   } catch { /* 拿不到名字就用預設 */ }
   const recent = msgs.filter(m => m.role === 'user').slice(-3).map(m => `・${m.text.slice(0, 200)}`).join('\n');
   const text = `⚠️ AI 回覆被安全檢查攔下（${reason}）\n客人：${name}\n最近說的話：\n${recent}\nAI 原本要回：「${blocked.slice(0, 300)}」\n已改送安全版回覆請客人留資訊／找真人。如需接手請到 LINE 官方帳號後台的「聊天」回覆他。`;
-  for (const to of cfg.ownerIds) {
-    await lineApi('/v2/bot/message/push', { to, messages: [{ type: 'text', text: text.slice(0, 4900) }] });
+  // 逐位獨立推播：一位失敗記下來、繼續送下一位，不讓一位的失敗害其他人收不到
+  for (let i = 0; i < cfg.ownerIds.length; i++) {
+    try {
+      const ok = await lineApi('/v2/bot/message/push', { to: cfg.ownerIds[i], messages: [{ type: 'text', text: text.slice(0, 4900) }] });
+      if (!ok) console.error('[notify] 安全攔截通知推播失敗（HTTP）owner#' + (i + 1));
+    } catch (e) {
+      console.error('[notify] 安全攔截通知推播失敗 owner#' + (i + 1) + '：', e.message);
+    }
   }
+}
+// 同一則攔截只通知店主一次（10 分鐘內同客人同內容不重送）
+const safetyNotified = new Map(); // key -> timestamp
+function safetyAlreadyNotified(uid, blocked) {
+  const key = uid + '|' + crypto.createHash('sha1').update(blocked).digest('hex').slice(0, 12);
+  const last = safetyNotified.get(key) || 0;
+  if (Date.now() - last < 10 * 60 * 1000) return true;
+  safetyNotified.set(key, Date.now());
+  if (safetyNotified.size > 500) {
+    for (const [k, v] of safetyNotified) if (Date.now() - v > 10 * 60 * 1000) safetyNotified.delete(k);
+  }
+  return false;
 }
 
 function validSignature(raw, sig) {
@@ -341,12 +383,16 @@ async function handleEvent(ev) {
       console.log('[intent] 非詢問訊息，AI 不插話：', text.slice(0, 50));
       return;
     }
-    const blockReason = safetyBlockReason(raw);
-    if (blockReason) {
-      console.log('[safety] 回覆被攔下（' + blockReason + '）：', raw.slice(0, 100));
+    const blockDetail = safetyBlockDetail(raw);
+    if (blockDetail) {
+      // 日誌只記原因碼／規則編號／字數，不記回覆原文（可能含客人個資）
+      console.log('[safety] 回覆被攔下 rule=' + blockDetail.rule + ' reason=' + blockDetail.reason + ' len=' + raw.length);
       pushHistory(uid, 'assistant', SAFETY_FALLBACK);
       await reply(ev.replyToken, SAFETY_FALLBACK);
-      await notifySafetyBlock(uid, msgs, blockReason, raw).catch(e => console.error('[notify]', e.message));
+      // 送通知前再確認沒有更新的訊息進來；同一攔截只通知一次
+      if (current() && !safetyAlreadyNotified(uid, raw)) {
+        await notifySafetyBlock(uid, msgs, blockDetail.reason, raw).catch(e => console.error('[notify]', e.message));
+      }
       return;
     }
     pushHistory(uid, 'assistant', raw);
@@ -395,4 +441,4 @@ if (!cfg.shopInfo && !cfg.shopInfoUrl) console.warn('[warn] 還沒設定 SHOP_IN
 if (require.main === module) {
   server.listen(cfg.port, () => console.log(`[start] port ${cfg.port}，AI：${cfg.provider} / ${model}`));
 }
-module.exports = { server, validSignature, tidy, systemPrompt, handleEvent, cfg, isDocPaused, PAUSE_MARKER, safetyBlockReason, SAFETY_FALLBACK };
+module.exports = { server, validSignature, tidy, systemPrompt, handleEvent, cfg, isDocPaused, PAUSE_MARKER, safetyBlockReason, safetyBlockDetail, SAFETY_FALLBACK };
